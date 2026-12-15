@@ -43,12 +43,27 @@ See the [Podman Quadlets README](etc/podman-quadlet/README.md) for a collection 
 
 ## Quickstart
 
+### Prerequisites
+
+1. You need a registered XMPP account to log into. If you don't have one yet, creating an account on a public provider is easy. The Movim project itself hosts an XMPP server with open registration: you can create an account on Movim's [public instance](https://mov.im/login). You can also choose from a list of public providers [here](https://providers.xmpp.net/).
+
+2. You need either Podman or Docker installed. Both are readily available on all the main Linux distributions. Check out the [Podman](https://podman.io/docs/installation) or [Docker](https://docs.docker.com/engine/install/) installation instructions for your OS. This **quickstart uses Podman**.
+
+3. (For Podman Only) Install a [compose provider](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) like [`podman-compose`](https://github.com/containers/podman-compose#installation).
+
+### Local Testing
+
 > [!WARNING]
-> Movim requires a real domain name with TLS to function fully. Testing mode may have degraded behavior, but it will work enough to do most tasks and to get a feel of Movim.
+> Movim requires a real domain name with TLS to function fully. Testing on your local machine may have degraded behavior, but it will work enough to do most tasks and to get a feel of Movim.
 
-Using the provided `compose.yaml` file without changes will launch Movim in **testing mode**, which allows trying Movim locally on your machine. You can launch the compose file with [Podman (main website)](https://podman.io/). Podman is a FOSS alternative to Docker that is available on all the main distributions.
+You can try Movim locally on your machine before committing to a full setup.  
 
-Install `podman` and `podman-compose`, then run:
+<details>
+<summary>Show Steps</summary>
+
+Using the provided `compose.yaml` file without changes will launch Movim in **testing mode** with **no mounted volumes** (which means data will not persist between restarts).
+
+Either clone this repository or download the [compose.yaml](compose.yaml) file, then run:
 
     podman compose up -d
 
@@ -57,6 +72,17 @@ After a few moments, you can access Movim in your browser at the following URL:
     https://127.0.0.1:8443
 
 Note that testing mode uses a self-signed certificate, so you need to accept the security warning in your browser before opening the url.
+
+After logging in with a user for the first time, you can make the account an instance admin with the following [container command](#container-commands):
+
+    php daemon.php setAdmin user@example.com
+
+</details>
+
+### Full Setup
+
+> [!NOTE]
+> As the notice above states, the deployment files in this repository do **not** include an XMPP server (*yet*). Both [ejabberd](https://docs.ejabberd.im/CONTAINER/) and [Prosody](https://prosody.im/doc/docker) have container documentation for reference. You can build upon the [compose.yaml](compose.yaml) file and use the [Configuration](#configuration) section below for more detailed configuration.
 
 ## Container Commands
 
@@ -83,12 +109,20 @@ See the [Advanced Tagging](#advanced-tagging) section for dated master tags, rev
 
 ## Configuration
 
-You can configure the container by setting the environment variables found in the [.env.example](https://github.com/movim/movim/blob/master/.env.example) file provided by the Movim repository.
+The Movim repository provides a [.env.example](https://github.com/movim/movim/blob/master/.env.example) configuration file, but this container only requires a subset of them.
 
-The only **required** environment variables are:
-* `DB_HOST`
-* `DB_PASSWORD`
-* `DAEMON_URL`
+The following environment variables should be configured:
+| Variable | Default |
+| --- | --- |
+| `DB_HOST` | **required** |
+| `DB_PORT` | `5432` |
+| `DB_PASSWORD` | **required** |
+| `DB_DATABASE` | `movim` |
+| `DB_USERNAME` | `movim` |
+| `DB_DRIVER` | `pgsql` |
+| `DAEMON_URL` | **required** |
+| `DAEMON_DEBUG` | `false` |
+| `DAEMON_VERBOSE` | `false` |
 
 > [!TIP]
 > See the comments in the example [compose.yaml](compose.yaml) file for reference on how to do this in a compose file.
@@ -132,17 +166,17 @@ You can adjust common PHP and NGINX configuration options.
     
 | Variable | Default |
 | --- | --- |
-| PHP_MEMORY_LIMIT | 256M |
-| PHP_UPLOAD_MAX_FILESIZE | 100M |
-| PHP_POST_MAX_SIZE | 100M |
-| PHP_OPCACHE_MEMORY | 256 |
-| PHP_FPM_PM_CONTROL | dynamic |
-| PHP_FPM_PM_MAX_CHILDREN | 20 |
-| PHP_FPM_PM_START_SERVERS | 2 |
-| PHP_FPM_PM_MIN_SPARE_SERVERS | 1 |
-| PHP_FPM_PM_MAX_SPARE_SERVERS | 3 |
-| PHP_FPM_PM_MAX_REQUESTS | 500 |
-| NGINX_CLIENT_MAX_BODY_SIZE | 100M |
+| `PHP_MEMORY_LIMIT` | `256M` |
+| `PHP_UPLOAD_MAX_FILESIZE` | `100M` |
+| `PHP_POST_MAX_SIZE` | `100M` |
+| `PHP_OPCACHE_MEMORY` | `256` |
+| `PHP_FPM_PM_CONTROL` | `dynamic` |
+| `PHP_FPM_PM_MAX_CHILDREN` | `20` |
+| `PHP_FPM_PM_START_SERVERS` | `2` |
+| `PHP_FPM_PM_MIN_SPARE_SERVERS` | `1` |
+| `PHP_FPM_PM_MAX_SPARE_SERVERS` | `3` |
+| `PHP_FPM_PM_MAX_REQUESTS` | `500` |
+| `NGINX_CLIENT_MAX_BODY_SIZE` | `100M` |
 
 </details>
 
