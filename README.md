@@ -90,9 +90,13 @@ Here are some notes to keep in mind when looking at the production compose examp
 * The example expects ports 80/tcp and 443/tcp to be exposed by your firewall.
 * A sample Caddy [config](etc/reverse-proxy/caddy/Caddyfile) is provided for your convenience. Change the domain of the site block to match your `DAEMON_URL` domain. A TLS certificate will automatically be obtained by Caddy.
 
-Once the compose file is changed, run the command below the deploy:
+Once the compose file is changed, run the command below to deploy:
 
     podman compose -f compose.prod.yaml up -d
+
+You can watch the Movim and Caddy logs with:
+
+    podman compose -f compose.prod.yaml logs -f
 
 Then, if all went well, go to the url configured as your `DAEMON_URL` in a browser.
 
