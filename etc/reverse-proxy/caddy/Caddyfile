@@ -1,0 +1,4 @@
+# This domain should match your DAEMON_URL
+movim.mydomain.com {
+    reverse_proxy http://movim
+}

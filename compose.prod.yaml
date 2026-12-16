@@ -1,0 +1,73 @@
+# Opinionated production deployment with Caddy reverse proxy.
+# 1. Change the POSTGRES_PASSWORD and DB_PASSWORD to something else!
+# 2. Set the DAEMON_URL to your Movim domain.
+# 3. Add a Caddy config with `mkdir config` then copy the sample config at etc/reverse-proxy/caddy/Caddyfile to that directory.
+# 4. Run `podman compose -f compose.prod.yaml up -d`
+
+services:
+  db:
+    image: 'docker.io/postgres:18.3-trixie'
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: movim
+      POSTGRES_PASSWORD: movim # Set this password, it should match DB_PASSWORD below!
+      POSTGRES_DB: movim
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 2s
+    networks:
+      - movim
+    volumes:
+      - movim_db:/var/lib/postgresql/data
+  movim:
+    image: 'ghcr.io/delonium/movim-container:latest'
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: movim # Set this password, it should match POSTGRES_PASSWORD above!
+      DAEMON_URL: https://movim.mydomain.com/ # This should be an actual domain name!
+    networks:
+      - movim
+      - proxy
+    volumes:
+      - movim_cache:/var/www/movim/cache
+      - movim_log:/var/www/movim/log
+      - movim_public:/var/www/movim/public/cache
+      - movim_images:/var/www/movim/public/images
+      - movim_emojis:/var/www/movim/public/emojis
+      - movim_picture_cache:/var/cache/picture_proxy
+    ## If you are using Galene, set ulimit as recommended.
+    # ulimits:
+    #   nofile:
+    #     soft: 65536
+    #     hard: 65536
+  caddy:
+    image: 'docker.io/library/caddy:latest'
+    restart: unless-stopped
+    depends_on:
+      - movim
+    networks:
+      - proxy
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./config/:/etc/caddy # Caddyfile should be at ${PWD}/config/Caddyfile
+      - caddy_data:/data
+
+networks:
+  movim:
+  proxy:
+
+volumes:
+  movim_db:
+  movim_cache:
+  movim_log:
+  movim_public:
+  movim_images:
+  movim_emojis:
+  movim_picture_cache:
+  caddy_data:
