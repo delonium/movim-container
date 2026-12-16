@@ -35,7 +35,7 @@ If you are hosting an XMPP server, please check out the [Movim Wiki](https://git
 
 ### Compose File
 
-See the [compose.yaml](compose.yaml) file for a commented compose example with a Postgres database.
+See the [compose.yaml](compose.yaml) file for a commented compose example with a Postgres database. The [compose.prod.yaml](compose.prod.yaml) file is a more opinionated example with Caddy as a reverse proxy, see the [Full Setup](#full-setup) section of the Quickstart for more information.
 
 ### Podman Quadlets
 
@@ -45,11 +45,15 @@ See the [Podman Quadlets README](etc/podman-quadlet/README.md) for a collection 
 
 ### Prerequisites
 
-1. You need a registered XMPP account to log into. If you don't have one yet, creating an account on a public provider is easy. The Movim project itself hosts an XMPP server with open registration: you can create an account on Movim's [public instance](https://mov.im/login). You can also choose from a list of public providers [here](https://providers.xmpp.net/).
+1. You need a registered XMPP account to log into. Here are a few options:
+   - **Creating an account on a public provider.** The Movim project itself hosts an XMPP server with open registration: you can create an account on Movim's [public instance](https://mov.im/login). You can also choose from a list of public providers [here](https://providers.xmpp.net/).
+   - **Self-hosting.** The [Full Setup](#full-setup) section covers this briefly.
 
-2. You need either Podman or Docker installed. Both are readily available on all the main Linux distributions. Check out the [Podman](https://podman.io/docs/installation) or [Docker](https://docs.docker.com/engine/install/) installation instructions for your OS. This **quickstart uses Podman**.
+2. You need either Podman or Docker installed. Both are readily available on all the main Linux distributions. Check out the [Podman](https://podman.io/docs/installation) or [Docker](https://docs.docker.com/engine/install/) installation instructions for your OS.
 
-3. (For Podman Only) Install a [compose provider](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) like [`podman-compose`](https://github.com/containers/podman-compose#installation).
+   - In order to deploy a compose file with Podman, you need to install a [compose provider](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) like [`podman-compose`](https://github.com/containers/podman-compose#installation).
+
+3. If you are hosting a publicly-reachable instance, you need an A/AAAA DNS record for the domain which will serve Movim. In this case, a reverse proxy that terminates TLS should also be configured. The [Full Setup](#full-setup) section shows an example of setting up a reverse proxy with [Caddy](https://caddyserver.com/).
 
 ### Local Testing
 
@@ -73,24 +77,32 @@ After a few moments, you can access Movim in your browser at the following URL:
 
 Note that testing mode uses a self-signed certificate, so you need to accept the security warning in your browser before opening the url.
 
-After logging in with a user for the first time, you can make the account an instance admin with the following [container command](#container-commands):
-
-    php daemon.php setAdmin user@example.com
-
 </details>
 
 ### Full Setup
 
 > [!NOTE]
-> As the notice above states, the deployment files in this repository do **not** include an XMPP server (*yet*). Both [ejabberd](https://docs.ejabberd.im/CONTAINER/) and [Prosody](https://prosody.im/doc/docker) have container documentation for reference. You can build upon the [compose.yaml](compose.yaml) file and use the [Configuration](#configuration) section below for more detailed configuration.
+> As the notice above states, the deployment files in this repository do **not** include an XMPP server (*yet*). Both [ejabberd](https://docs.ejabberd.im/CONTAINER/) and [Prosody](https://prosody.im/doc/docker) have container documentation for reference if you're interested in self-hosting an XMPP server. Below, the steps apply to deploying the Movim client **only**.
 
-## Container Commands
+The [compose.prod.yaml](compose.prod.yaml) file in this repository showcases a more production-ready deployment of Movim with Caddy as a reverse proxy which terminates TLS. It only **needs a few changes** to be usable, please see the instructions at the top of the file.
 
-You can run Movim daemon commands by using `exec` on the running container. For example, here is how you can set an admin:
+Here are some notes to keep in mind when looking at the production compose example:
+* The example expects ports 80/tcp and 443/tcp to be exposed by your firewall.
+* A sample Caddy [config](etc/reverse-proxy/caddy/Caddyfile) is provided for your convenience. Change the domain of the site block to match your `DAEMON_URL` domain. A TLS certificate will automatically be obtained by Caddy.
 
-    podman exec movim php daemon.php setAdmin <JID>
+Once the compose file is changed, run the command below the deploy:
 
-Where `podman` can be equivalently replaced with `docker`.
+    podman compose -f compose.prod.yaml up -d
+
+Then, if all went well, go to the url configured as your `DAEMON_URL` in a browser.
+
+### Next Steps
+
+Great, this part assumes you've finished either the [Local Testing](#local-testing) or [Full Setup](#full-setup) section above. 
+
+After logging in with a user for the first time, you can make the account an instance admin with the following [container command](#container-commands):
+
+    podman compose exec movim php daemon.php setAdmin user@example.com
 
 ## Tags and Versioning
 
@@ -215,6 +227,16 @@ and so on for each data directory.
 Note that this container is based on Debian and runs Movim as the `www-data` user with uid/gid `33:33`. The container will automatically correct ownership as necessary upon startup (see the `CHOWN_DATA` variable in the [Configuration section](#container-only-environment-variables)).
 
 You can disable `CHOWN_DATA` by setting it to `0` if you wish to correct the ownership of bind mounts manually.
+
+## Maintenance
+
+### Container Commands
+
+You can run Movim daemon commands by using `exec` on the running container. For example, here is how you can set an admin:
+
+    podman exec movim php daemon.php setAdmin <JID>
+
+Where `podman` can be equivalently replaced with `docker`.
 
 ## Advanced Tagging
 
