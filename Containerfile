@@ -1,9 +1,9 @@
-# Required build arguments
+# Build arguments
 # MOVIM_TAG         The Movim tag to build against.
 # FRESH_PACKAGES    A boolean to invalidate the build cache for the apt packages.
 
-ARG MOVIM_TAG
-ARG FRESH_PACKAGES
+ARG MOVIM_TAG=master
+ARG FRESH_PACKAGES=false
 
 # Top-level build arguments
 

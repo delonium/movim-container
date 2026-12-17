@@ -1,57 +1,91 @@
+# Example Movim compose file. Without changes, this deploys a testing instance with NO
+# data persistance on localhost. For a more production-ready setup, be sure to read the
+# comments below and include snippets as necessary. Comments have the following labels:
+#
+# IMPORTANT: Attention is needed for a production setup.
+# SAMPLE: Optional, helpful snippet.
+#
+# For the Caddy reverse proxy sample, a bare minimum example config can be copied from the
+# etc/reverse-proxy/caddy directory in the repository, all you need to do is change the
+# domain of the site block.
+
 services:
   db:
-    image: 'docker.io/postgres:18.3-trixie'
+    image: 'docker.io/postgres:trixie'
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: movim
-      POSTGRES_PASSWORD: movim # Set this to match DB_PASSWORD, this is the default password for testing purposes
       POSTGRES_DB: movim
+      POSTGRES_USER: movim
+      POSTGRES_PASSWORD: movim # IMPORTANT Set this to match DB_PASSWORD, this is the default password for testing purposes.
+      # POSTGRES_PASSWORD_FILE: /run/secrets/movim-db-password # SAMPLE Use secrets instead
+    networks:
+      - movim
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 2s
-    # volumes: # Highly recommended to persist data between container restarts
+    # volumes: # IMPORTANT Highly recommended to persist data between container restarts
       # - movim_db:/var/lib/postgresql/data # Database data
+    # secrets: # SAMPLE Use secret instead of a bare password, be sure to declare at the bottom of the file
+    #   - movim-db-password
+
   movim:
     image: 'ghcr.io/delonium/movim-container:latest'
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       DB_HOST: db
-      DB_PASSWORD: movim # This should be changed in production!
-      TESTING_MODE: true
-      # DAEMON_URL: https://movim.mydomain.com # Set environment variables found in .env.example here
+      DB_PASSWORD: movim # IMPORTANT This should be changed in production!
+      # DB_PASSWORD_FILE: /run/secrets/movim-db-password # SAMPLE Use secrets instead
+      TESTING_MODE: true # DAEMON_URL is set implicitly to "https://127.0.0.1:8443"
+      # DAEMON_URL: https://movim.mydomain.com # IMPORTANT Your Movim domain goes here.
+    networks:
+      - movim
+      # - proxy # SAMPLE Caddy reverse proxy network setup, be sure to declare it below
     ports:
       - 8443:443 # Testing mode makes the web server listen on port 443, set the host-facing port to 8443 to allow running the container without root (as testing mode expects you to do by default)
-      # - 80:80 # If running in production, the web server listens on port 80, be sure to set up a reverse proxy in front to handle TLS
-    # volumes: # Highly recommended to persist data between container restarts
+      # - 80:80 # If running in production, the web server listens on port 80, be sure to set up a reverse proxy in front to handle TLS. Instead of exposing the port, you can use a proxy network.
+    # volumes: # IMPORTANT Highly recommended to persist data between container restarts
       # - movim_cache:/var/www/movim/cache # Internal cache (templates and other system files)
       # - movim_log:/var/www/movim/log # PHP logs
       # - movim_public:/var/www/movim/public/cache # Public caches (pictures, CSS, Javascript, etc.)
       # - movim_images:/var/www/movim/public/images # Profile pictures and banners
       # - movim_emojis:/var/www/movim/public/emojis # Custom emoji packs
       # - movim_picture_cache:/var/cache/picture_proxy # Picture proxy cache
-
       ## If you have an existing Movim installation:
-      #
       # - /path-to/movim/cache:/var/www/movim/cache # Internal cache (templates and other system files)
       # - /path-to/movim/log:/var/www/movim/log # PHP logs
       # - /path-to/movim/public/cache:/var/www/movim/public/cache # Public caches (pictures, CSS, Javascript, etc.)
       # - /path-to/movim/public/images:/var/www/movim/public/images # Profile pictures and banners
       # - /path-to/movim/public/emojis:/var/www/movim/public/emojis # Custom emoji packs
-      #
       ## Then mount the picture proxy cache as a named volume like above.
-
-    ## Ideally, a reverse proxy container should handle TLS without port publishing.
-    # networks:
-    #   - proxy # Sample reverse proxy network name.
-
-    ## If you are using Galene, set ulimit as recommended.
-    # ulimits:
+    # ulimits: # IMPORTANT If you are using Galene, set ulimit as recommended.
     #   nofile:
     #     soft: 65536
     #     hard: 65536
+    # secrets: # SAMPLE Use secret instead of a bare password, be sure to declare at the bottom of the file
+    #   - movim-db-password
 
-# volumes:
+  # caddy: # SAMPLE Caddy reverse proxy service
+  #   image: 'docker.io/library/caddy:latest'
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - movim
+  #   networks:
+  #     - proxy
+  #   ports:
+  #     - 80:80
+  #     - 443:443
+  #   volumes:
+  #     - ./config/:/etc/caddy # Caddyfile should be at ${PWD}/config/Caddyfile
+  #     - caddy_data:/data
+
+networks:
+  movim:
+  # proxy: # SAMPLE Caddy reverse proxy network
+
+# volumes: # IMPORTANT Declare volumes used by the services.
 #   movim_db:
 #   movim_cache:
 #   movim_log:
@@ -59,3 +93,7 @@ services:
 #   movim_images:
 #   movim_emojis:
 #   movim_picture_cache:
+
+# secrets: # SAMPLE Declare the database password.
+#   movim-db-password:
+#     file: ./movim-db-password.txt

@@ -15,6 +15,14 @@ if [[ ! -v DB_HOST ]]; then
     exit 1
 fi
 
+if [[ -v DB_PASSWORD_FILE ]]; then
+    if [[ ! -f ${DB_PASSWORD_FILE} ]]; then
+        echo "Path does not exist for: DB_PASSWORD_FILE" 1>&2
+        exit 1
+    fi
+    export DB_PASSWORD=$(< ${DB_PASSWORD_FILE})
+fi
+
 if [[ ! -v DB_PASSWORD ]]; then
     echo "The DB_PASSWORD environment variable must be set." 1>&2
     exit 1
@@ -25,13 +33,13 @@ if [[ ! -v DAEMON_URL ]]; then
     exit 1
 fi
 
-if [[ -v GALENER_XMPP_HOST && ! -v GALENER_XMPP_IP && ! -v GALENER_XMPP_PASSWORD ]]; then
+if [[ -v GALENER_XMPP_HOST && ((! -v GALENER_XMPP_IP || ! -v GALENER_XMPP_PASSWORD)) ]]; then
     echo "Both the GALENER_XMPP_IP and GALENER_XMPP_PASSWORD \
           environment variables must be set if Galene is being used." 1>&2
     exit 1
 fi
 
-# Convenience variables
+# Convenience environment variables
 
 if [[ -n "${MOVIM_UPLOAD_MAX_FILESIZE}" ]]; then
     # These variables must match.

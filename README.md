@@ -9,7 +9,7 @@
     </a>
 </div>
 
-## About 
+## About
 
 Movim is a distributed social network built on the XMPP protocol. This repository packages Movim as an OCI container that can be deployed with Docker and Podman.
 
@@ -35,7 +35,7 @@ If you are hosting an XMPP server, please check out the [Movim Wiki](https://git
 
 ### Compose File
 
-See the [compose.yaml](compose.yaml) file for a commented compose example with a Postgres database. The [compose.prod.yaml](compose.prod.yaml) file is a more opinionated example with Caddy as a reverse proxy, see the [Full Setup](#full-setup) section of the Quickstart for more information.
+See the [compose.yaml](compose.yaml) file for a commented compose example with a Postgres database.
 
 ### Podman Quadlets
 
@@ -84,21 +84,21 @@ Note that testing mode uses a self-signed certificate, so you need to accept the
 > [!NOTE]
 > As the notice above states, the deployment files in this repository do **not** include an XMPP server (*yet*). Both [ejabberd](https://docs.ejabberd.im/CONTAINER/) and [Prosody](https://prosody.im/doc/docker) have container documentation for reference if you're interested in self-hosting an XMPP server. Below, the steps apply to deploying the Movim client **only**.
 
-The [compose.prod.yaml](compose.prod.yaml) file in this repository showcases a more production-ready deployment of Movim with Caddy as a reverse proxy which terminates TLS. It only **needs a few changes** to be usable, please see the instructions at the top of the file.
+The [compose.yaml](compose.yaml) file has commented-out snippets for a minimal, production-ready setup. When changing the file, be sure to:
 
-Here are some notes to keep in mind when looking at the production compose example:
-* The example expects ports 80/tcp and 443/tcp to be exposed by your firewall.
-* A sample Caddy [config](etc/reverse-proxy/caddy/Caddyfile) is provided for your convenience. Change the domain of the site block to match your `DAEMON_URL` domain. A TLS certificate will automatically be obtained by Caddy.
+1. Include or change the configuration mentioned in each `IMPORTANT` comment. Most notably, you should include the named volumes for data persistence.
+2. Set up a reverse proxy to terminate TLS since the container will listen on HTTP in production mode. A minimal Caddy sample can be uncommented. If you use the sample, put this basic [Caddyfile](etc/reverse-proxy/caddy/Caddyfile) at `./config/Caddyfile` and change the domain of the site block.
+3. Open the standard web ports 80/tcp and 443/tcp in your firewall.
 
 Once the compose file is changed, run the command below to deploy:
 
-    podman compose -f compose.prod.yaml up -d
+    podman compose up -d
 
 You can watch the Movim and Caddy logs with:
 
-    podman compose -f compose.prod.yaml logs -f
+    podman compose logs -f
 
-Then, if all went well, go to the url configured as your `DAEMON_URL` in a browser.
+If all went well, you should see Caddy provision your TLS certificate and Movim launch its workers right after a few webserver config snippets (which you can ignore). To open your instance, go to url configured as your `DAEMON_URL` in a browser.
 
 ### Next Steps
 
@@ -172,6 +172,10 @@ If not empty, the Movim container is ran with a self-signed certificate for loca
 `CHOWN_DATA` **(default: `1`)**
 
 If set to `1`, the container will check the ownership of its data directories (see the [Data Persistence](#data-persistence) section) and chown them recursively as necessary. This is mainly useful for mounting data from an existing Movim installation.
+
+`DB_PASSWORD_FILE` **(not set by default)**
+
+This should be a path to a [secrets file](https://docs.docker.com/compose/how-tos/use-secrets/) mounted in the container with the [secrets](https://docs.docker.com/reference/compose-file/container-spec/#secrets) attribute. If set, the contents of the file referenced will populate the `DB_PASSWORD` environment variable.
 
 #### Tweaks
 
