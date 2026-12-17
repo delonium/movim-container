@@ -47,13 +47,13 @@ See the [Podman Quadlets README](etc/podman-quadlet/README.md) for a collection 
 
 1. You need a registered XMPP account to log into. Here are a few options:
    - **Creating an account on a public provider.** The Movim project itself hosts an XMPP server with open registration: you can create an account on Movim's [public instance](https://mov.im/login). You can also choose from a list of public providers [here](https://providers.xmpp.net/).
-   - **Self-hosting.** The [Full Setup](#full-setup) section covers this briefly.
+   - **Self-hosting.** The [Full Setup](#full-setup) section does not cover this yet, but a configuration note which references relevant documentation is included.
 
 2. You need either Podman or Docker installed. Both are readily available on all the main Linux distributions. Check out the [Podman](https://podman.io/docs/installation) or [Docker](https://docs.docker.com/engine/install/) installation instructions for your OS.
 
    - In order to deploy a compose file with Podman, you need to install a [compose provider](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) like [`podman-compose`](https://github.com/containers/podman-compose#installation).
 
-3. If you are hosting a publicly-reachable instance, you need an A/AAAA DNS record for the domain which will serve Movim. In this case, a reverse proxy that terminates TLS should also be configured. The [Full Setup](#full-setup) section shows an example of setting up a reverse proxy with [Caddy](https://caddyserver.com/).
+3. If you are hosting a publicly-reachable instance, you need an A/AAAA DNS record for the domain which will serve Movim. In this case, a reverse proxy that terminates TLS should also be configured. The [Full Setup](#full-setup) section includes advice for setting up [Caddy](https://caddyserver.com/) as a reverse proxy.
 
 ### Local Testing
 
