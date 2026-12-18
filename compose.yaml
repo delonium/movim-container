@@ -24,7 +24,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 2s
     # volumes: # IMPORTANT Highly recommended to persist data between container restarts
-      # - movim_db:/var/lib/postgresql/data # Database data
+      # - movim_db:/var/lib/postgresql # Database data
     # secrets: # SAMPLE Use secret instead of a bare password, be sure to declare at the bottom of the file
     #   - movim-db-password
 
