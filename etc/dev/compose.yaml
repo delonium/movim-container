@@ -20,14 +20,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      prosody:
+        condition: service_started
     environment:
       DB_HOST: db
       DB_PASSWORD: movim
       TESTING_MODE: true
-      GALENER_XMPP_HOST: sfu.movim.localhost
-      GALENER_XMPP_IP: prosody
-      GALENER_XMPP_PORT: 5347
-      GALENER_XMPP_PASSWORD: sfu-localhost
     ports:
       - 8443:443
     volumes:
@@ -37,48 +35,55 @@ services:
       - movim_dev_images:/var/www/movim/public/images
       - movim_dev_emojis:/var/www/movim/public/emojis
       - movim_dev_picture_cache:/var/cache/picture_proxy
+      - ./checkout/src:/var/www/movim/src
+      - ./movim-entrypoint.sh:/custom-entrypoint.sh
     ulimits:
       nofile:
         soft: 65536
         hard: 65536
+    entrypoint: ['/bin/bash', '/custom-entrypoint.sh']
+    command: ''
 
   prosody:
     image: 'docker.io/prosodyim/prosody:trunk'
     container_name: movim-dev-prosody
     restart: unless-stopped
-    depends_on:
-      - coturn
     environment:
       PROSODY_VIRTUAL_HOSTS: movim.localhost
       PROSODY_ADMINS: admin@movim.localhost
       PROSODY_LOGLEVEL: debug
-      PROSODY_TURN_HOST: turn.movim.localhost
-      PROSODY_TURN_PORT: 3478
-      PROSODY_TURN_SECRET: turn-localhost
       PROSODY_COMPONENTS: muc.movim.localhost:muc
       PROSODY_EXTERNAL_COMPONENTS: sfu.movim.localhost:sfu-localhost
       PROSODY_MUC_MODULES: muc_mam
       PROSODY_DISABLE_MODULES: tls
-    volumes:
-      - movim_dev_prosody_data:/var/lib/prosody
-      - ./movim.cfg.lua:/etc/prosody/conf.d/movim.cfg.lua:ro
-      - ./prosody-entrypoint.sh:/custom-entrypoint.sh
     networks:
       default:
         aliases:
           - movim.localhost
           - sfu.movim.localhost
           - pubsub.movim.localhost
+          - comments.movim.localhost
           - spaces.movim.localhost
           - muc.movim.localhost
+    volumes:
+      - movim_dev_prosody_data:/var/lib/prosody
+      - ./movim.cfg.lua:/etc/prosody/conf.d/movim.cfg.lua:ro
+      - ./prosody-entrypoint.sh:/custom-entrypoint.sh
     entrypoint: ['/bin/bash', '/custom-entrypoint.sh']
     command: ''
 
   coturn:
+    profiles:
+      - galene
     image: 'docker.io/coturn/coturn:edge-debian'
     container_name: movim-dev-coturn
     restart: unless-stopped
-    network_mode: host
+    ports:
+      - 3478:3478
+      - 3478:3478/udp
+      - 5349:5349
+      - 5349:5349/udp
+      - 49160-49200:49160-49200/udp
     volumes:
       - type: tmpfs
         target: /var/lib/coturn
