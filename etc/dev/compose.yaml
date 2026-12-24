@@ -35,7 +35,6 @@ services:
       - movim_dev_images:/var/www/movim/public/images
       - movim_dev_emojis:/var/www/movim/public/emojis
       - movim_dev_picture_cache:/var/cache/picture_proxy
-      - ./checkout/src:/var/www/movim/src
       - ./movim-entrypoint.sh:/custom-entrypoint.sh
     ulimits:
       nofile:
