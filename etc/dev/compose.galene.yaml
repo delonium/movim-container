@@ -1,0 +1,34 @@
+services:
+  movim:
+    environment:
+      GALENER_XMPP_HOST: sfu.movim.localhost
+      GALENER_XMPP_IP: prosody
+      GALENER_XMPP_PORT: 5347
+      GALENER_XMPP_PASSWORD: sfu-localhost
+
+  prosody:
+    environment:
+      PROSODY_TURN_HOST: 127.0.0.1
+      PROSODY_TURN_PORT: 3478
+      PROSODY_TURN_SECRET: turn-localhost
+
+  coturn:
+    image: 'docker.io/coturn/coturn:edge-debian'
+    container_name: movim-dev-coturn
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - type: tmpfs
+        target: /var/lib/coturn
+    command:
+      - -n
+      - --log-file=stdout
+      - --listening-ip=127.0.0.1
+      - --allow-loopback-peers
+      - --min-port=49160
+      - --max-port=49200
+      - --use-auth-secret
+      - --static-auth-secret=turn-localhost
+      - --realm=turn.movim.localhost
+      - --no-tcp-relay
+      - --no-tls
