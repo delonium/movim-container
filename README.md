@@ -284,20 +284,4 @@ Here is the rule of thumb: if you pin your instance to the latest dated master t
 
 ### Contributing to Movim
 
-You can deploy your own Movim checkout by following the general advice in the [Mounting Existing Data](#mounting-existing-data) section.
-
-    git clone https://github.com/my-user/movim.git my-movim
-    cd my-movim
-    git checkout -b my-changes
-
-Where `https://github.com/my-user/movim.git` is your fork of Movim. 
-
-Next, ensure your fork is up-to-date and pull the latest `master` tag. 
-
-Then, in your [compose.yaml](compose.yaml) file:
-```
-volumes:
-  - ./my-movim/src:/var/www/movim/src
-  - ./my-movim/app:/var/www/movim/app
-  # And so on for each directory you make changes in...
-```
+If you wish to contribute to Movim, you can mount a local checkout into the container to test your work. See the dedicated [local development environment README](etc/dev/README.md) for a ready to use compose stack.
